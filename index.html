@@ -21,18 +21,16 @@
       font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 8px;
     }
     .btn-blue { background: #38bdf8; color: #082f49; }
-    .btn-green { background: #22c55e; color: #052e16; }
     .btn-amber { background: #facc15; color: #1e1b4b; }
     .btn-copy { background: #334155; color: #f8fafc; padding: 8px; font-size: 13px; }
     canvas {
-      width: 100%; max-height: 460px; background: #020617;
+      width: 100%; max-height: 440px; background: #020617;
       border-radius: 12px; border: 1px solid #475569; display: block; margin: 0 auto;
     }
     .status { font-size: 13px; color: #fde047; margin-top: 8px; min-height: 18px; }
-    #downloadArea { margin-top: 10px; }
     .dl-link {
-      display: block; text-align: center; background: #10b981; color: #022c22;
-      font-weight: 800; padding: 12px; border-radius: 10px; text-decoration: none;
+      display: block; text-align: center; background: #22c55e; color: #052e16;
+      font-weight: 800; padding: 13px; border-radius: 10px; text-decoration: none; margin-top: 10px;
     }
   </style>
 </head>
@@ -42,15 +40,15 @@
     <canvas id="canvas" width="540" height="960"></canvas>
     <video id="srcVideo" playsinline crossorigin="anonymous" style="display:none;"></video>
     <div class="row">
-      <button class="btn-blue" onclick="xemThuVideo()">▶️ Xem Thử</button>
-      <button class="btn-amber" id="btnExport" onclick="xuatVaTaiVideo()">⬇️ Xuất & Tải Video</button>
+      <button class="btn-blue" type="button" onclick="xemThuVideo()">▶️ Xem Thử</button>
+      <button class="btn-amber" type="button" id="btnExport" onclick="xuatVaTaiVideo()">⬇️ Xuất & Tải Video</button>
     </div>
-    <div class="status" id="statusText">Sẵn sàng: hãy tải video Trung Quốc lên để bắt đầu.</div>
     <div id="downloadArea"></div>
+    <div class="status" id="statusText">Sẵn sàng: hãy tải video tiếng Trung lên để bắt đầu.</div>
   </div>
 
   <div class="card">
-    <h2>1. Tải Video, Phụ Đề & Logo</h2>
+    <h2>1. Tải Video & Logo</h2>
     <label>Chọn file video tiếng Trung từ điện thoại</label>
     <input type="file" id="videoInput" accept="video/*" onchange="taiVideo(event)" />
 
@@ -70,11 +68,11 @@
     <h2>2. Dịch Phụ Đề Tiếng Trung → Tiếng Việt</h2>
     <label>Dán lời thoại / phụ đề tiếng Trung</label>
     <textarea id="zhInput" rows="3">今天我给大家分享一个超级实用的技巧，学会后效率翻倍！</textarea>
-    <button class="btn-blue" onclick="dichTiengViet()">🌐 Dịch Sang Tiếng Việt</button>
+    <button class="btn-blue" type="button" onclick="dichTiengViet()">🌐 Dịch Sang Tiếng Việt</button>
 
     <label>Phụ đề Tiếng Việt hiển thị trên video</label>
     <textarea id="viInput" rows="3" oninput="veMotKhungHinh()">Hôm nay mình chia sẻ cho mọi người một mẹo cực kỳ hữu ích, làm xong hiệu suất tăng gấp đôi!</textarea>
-    <button class="btn-copy" onclick="saoChepVanBan()">📋 Sao Chép Văn Bản Tiếng Việt</button>
+    <button class="btn-copy" type="button" onclick="saoChepVanBan()">📋 Sao Chép Văn Bản Tiếng Việt</button>
   </div>
 
   <div class="card">
@@ -103,8 +101,11 @@
     <label>Vị trí thanh che từ trên xuống (<span id="maskPosVal">78</span>%)</label>
     <input type="range" id="maskPosInput" min="50" max="92" value="78" oninput="veMotKhungHinh()" />
 
+    <label>Tốc độ giọng đọc (<span id="rateVal">1.0</span>x — Chậm &lt; 1.0 &lt; Nhanh)</label>
+    <input type="range" id="rateInput" min="0.6" max="1.6" step="0.1" value="1.0" oninput="capNhatTocDoDoc()" />
+
     <label>
-      <input type="checkbox" id="docGiongCheckbox" /> Đọc giọng tiếng Việt khi xem thử / xuất video
+      <input type="checkbox" id="docGiongCheckbox" checked /> Đọc giọng tiếng Việt khi xem thử / xuất video
     </label>
   </div>
 
@@ -119,13 +120,17 @@
       document.getElementById("statusText").textContent = msg;
     }
 
+    function capNhatTocDoDoc() {
+      const rate = Number(document.getElementById("rateInput").value).toFixed(1);
+      document.getElementById("rateVal").textContent = rate;
+    }
+
     function taiVideo(e) {
       const file = e.target.files[0];
       if (!file) return;
       const url = URL.createObjectURL(file);
       video.src = url;
       video.onloadedmetadata = () => {
-        // Điều chỉnh kích thước canvas theo tỷ lệ video (giới hạn chiều rộng tối đa 720 để mượt trên điện thoại)
         const maxW = 720;
         const scale = Math.min(1, maxW / video.videoWidth);
         canvas.width = Math.round(video.videoWidth * scale) || 540;
@@ -184,19 +189,16 @@
       ctx.fillStyle = "#020617";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // 1. Vẽ video nếu có
       if (video.readyState >= 2) {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       }
 
-      // 2. Vẽ thanh che phụ đề gốc
       const maskY = Math.round((canvas.height * maskPosPct) / 100);
       if (maskH > 0) {
         ctx.fillStyle = "rgba(0, 0, 0, 0.9)";
         ctx.fillRect(0, maskY, canvas.width, maskH);
       }
 
-      // 3. Vẽ phụ đề tiếng Việt
       if (viText) {
         ctx.font = `700 ${size}px "${font}", sans-serif`;
         ctx.textAlign = "center";
@@ -215,7 +217,6 @@
         });
       }
 
-      // 4. Vẽ Logo
       if (logoImg) {
         const logoW = Math.round(canvas.width * 0.18);
         const logoH = Math.round((logoImg.height / logoImg.width) * logoW) || logoW;
@@ -234,10 +235,12 @@
     function docVanBan() {
       const chk = document.getElementById("docGiongCheckbox").checked;
       const text = document.getElementById("viInput").value.trim();
+      const rate = Number(document.getElementById("rateInput").value) || 1.0;
       if (!chk || !text || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "vi-VN";
+      utter.rate = rate;
       window.speechSynthesis.speak(utter);
     }
 
@@ -288,4 +291,71 @@
 
     function xuatVaTaiVideo() {
       if (!video.src) {
-        setStatus("Vui lòng tải
+        setStatus("Vui lòng tải video tiếng Trung lên trước!");
+        return;
+      }
+      if (typeof MediaRecorder === "undefined" || typeof canvas.captureStream !== "function") {
+        setStatus("Trình duyệt điện thoại này không hỗ trợ xuất video trực tiếp. Hãy thử Chrome hoặc Safari mới nhất.");
+        return;
+      }
+
+      cancelAnimationFrame(animId);
+      document.getElementById("downloadArea").innerHTML = "";
+      video.currentTime = 0;
+      video.muted = true;
+
+      const stream = canvas.captureStream(30);
+      const chunks = [];
+      const candidates = ["video/mp4", "video/webm;codecs=vp9", "video/webm"];
+      let mimeType = "";
+      for (const m of candidates) {
+        if (MediaRecorder.isTypeSupported(m)) {
+          mimeType = m;
+          break;
+        }
+      }
+
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const btnExport = document.getElementById("btnExport");
+      btnExport.disabled = true;
+      setStatus("⏳ Đang xuất video... Hãy giữ màn hình sáng cho đến khi video chạy xong.");
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onstop = () => {
+        cancelAnimationFrame(animId);
+        const finalType = recorder.mimeType || mimeType || "video/webm";
+        const blob = new Blob(chunks, { type: finalType });
+        const dlUrl = URL.createObjectURL(blob);
+        const ext = finalType.includes("mp4") ? "mp4" : "webm";
+        document.getElementById("downloadArea").innerHTML =
+          `<a class="dl-link" href="${dlUrl}" download="video-viet-sub.${ext}">📥 BẤM VÀO ĐÂY ĐỂ TẢI VIDEO VỀ MÁY (.${ext.toUpperCase()})</a>`;
+        btnExport.disabled = false;
+        setStatus("✅ Xuất video xong! Bấm nút xanh bên dưới để tải file về điện thoại.");
+      };
+
+      recorder.start();
+      video.play().then(() => {
+        docVanBan();
+        vongLapVe();
+      }).catch(() => {
+        recorder.stop();
+        btnExport.disabled = false;
+        setStatus("Không thể tự phát video. Hãy chạm vào màn hình rồi bấm Xuất & Tải Video lại.");
+      });
+
+      video.onended = () => {
+        setTimeout(() => {
+          if (recorder.state !== "inactive") recorder.stop();
+        }, 300);
+      };
+    }
+
+    capNhatTocDoDoc();
+    veMotKhungHinh();
+  </script>
+</body>
+  </html>
+  
