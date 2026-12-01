@@ -166,7 +166,8 @@ Sau khi học xong, hiệu suất công việc của bạn sẽ tăng gấp đô
 
     // Phân tích nội dung file SRT thành danh sách các block {index, timeLine, start, end, text}
     function parseSrt(raw) {
-      const blocks = raw.replace(//g, "").trim().split(/
+      const blocks = raw.replace(/
+/g, "").trim().split(/
 \s*
 /);
       const result = [];
