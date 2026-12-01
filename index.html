@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Việt Sub Trên Điện Thoại</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700&family=Montserrat:wght@600;800&family=Roboto:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Be Vietnam Pro', sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 14px; }
+    .card { background: #1e293b; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    h2 { margin: 0 0 10px; font-size: 18px; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin: 10px 0 4px; }
+    textarea, select, input[type="range"] { width: 100%; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; padding: 8px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button { width: 100%; padding: 11px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .btn-primary { background: #22c55e; color: #052e16; }
+    .btn-secondary { background: #38bdf8; color: #082f49; }
+    .stage {
+      position: relative; width: 100%; aspect-ratio: 9 / 16; max-height: 440px;
+      margin: 0 auto; background: #020617; border-radius: 14px; overflow: hidden; border: 1px solid #334155;
+    }
+    #logoPreview {
+      position: absolute; top: 14px; right: 14px; max-width: 72px; max-height: 72px; object-fit: contain; display: none;
+    }
+    #maskBar {
+      position: absolute; left: 0; width: 100%; background: rgba(0, 0, 0, 0.88);
+    }
+    #subText {
+      position: absolute; left: 8%; width: 84%; bottom: 10%; text-align: center;
+      font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,0.95);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>🎬 Xem Trước Phụ Đề & Logo</h2>
+    <div class="stage" id="stage">
+      <img id="logoPreview" alt="Logo" />
+      <div id="maskBar" style="bottom: 8%; height: 10%;"></div>
+      <div id="subText" style="color: #facc15; font-size: 18px;">Xin chào, đây là bản dịch tiếng Việt!</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚙️ Tùy Chỉnh Giao Diện & Văn Bản</h2>
+    <label>Văn bản tiếng Trung cần dịch</label>
+    <textarea id="zhInput" rows="3" placeholder="Dán câu tiếng Trung vào đây...">你好，欢迎来到我的频道！</textarea>
+    <button class="btn-secondary" onclick="dichTiengViet()">🌐 Dịch sang Tiếng Việt</button>
+
+    <label>Nội dung Tiếng Việt hiển thị</label>
+    <textarea id="viInput" rows="3">Xin chào, chào mừng bạn đến với kênh của mình!</textarea>
+    <button class="btn-primary" onclick="capNhatVaDoc()">🔊 Cập Nhật & Đọc Giọng Nói</button>
+
+    <div class="row">
+      <div>
+        <label>Phông chữ</label>
+        <select id="fontSelect" onchange="capNhatStyle()">
+          <option value="'Be Vietnam Pro', sans-serif">Be Vietnam Pro</option>
+          <option value="'Roboto', sans-serif">Roboto</option>
+          <option value="'Montserrat', sans-serif">Montserrat</option>
+        </select>
+      </div>
+      <div>
+        <label>Màu chữ</label>
+        <input type="color" id="colorInput" value="#facc15" onchange="capNhatStyle()" style="width:100%; height:38px;" />
+      </div>
+    </div>
+
+    <label>Cỡ chữ (<span id="sizeVal">18</span>px)</label>
+    <input type="range" id="sizeInput" min="14" max="34" value="18" oninput="capNhatStyle()" />
+
+    <label>Độ cao vùng che phụ đề cũ (<span id="maskVal">10</span>%)</label>
+    <input type="range" id="maskInput" min="0" max="25" value="10" oninput="capNhatStyle()" />
+
+    <label>Tải ảnh Logo từ điện thoại</label>
+    <input type="file" id="logoInput" accept="image/*" onchange="taiLogo(event)" />
+  </div>
+
+  <script>
+    function capNhatStyle() {
+      const font = document.getElementById("fontSelect").value;
+      const color = document.getElementById("colorInput").value;
+      const size = document.getElementById("sizeInput").value;
+      const maskH = document.getElementById("maskInput").value;
+      const viText = document.getElementById("viInput").value;
+
+      document.getElementById("sizeVal").textContent = size;
+      document.getElementById("maskVal").textContent = maskH;
+
+      const subEl = document.getElementById("subText");
+      subEl.style.fontFamily = font;
+      subEl.style.color = color;
+      subEl.style.fontSize = size + "px";
+      subEl.textContent = viText;
+
+      const maskEl = document.getElementById("maskBar");
+      maskEl.style.height = maskH + "%";
+      maskEl.style.display = Number(maskH) > 0 ? "block" : "none";
+    }
+
+    async function dichTiengViet() {
+      const text = document.getElementById("zhInput").value.trim();
+      if (!text) return;
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=vi&dt=t&q=${encodeURIComponent(text)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const translated = data[0].map(item => item[0]).join("");
+        document.getElementById("viInput").value = translated;
+        capNhatStyle();
+      } catch (e) {
+        alert("Không dịch tự động được lúc này, bạn hãy dán bản dịch vào ô Tiếng Việt nhé.");
+      }
+    }
+
+    function capNhatVaDoc() {
+      capNhatStyle();
+      const text = document.getElementById("viInput").value.trim();
+      if (!text || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "vi-VN";
+      window.speechSynthesis.speak(utter);
+    }
+
+    function taiLogo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById("logoPreview");
+        img.src = e.target.result;
+        img.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    }
+  </script>
+</body>
+</html>
+  
