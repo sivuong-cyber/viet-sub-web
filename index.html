@@ -3,139 +3,289 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Studio Việt Sub Trên Điện Thoại</title>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700&family=Montserrat:wght@600;800&family=Roboto:wght@500;700&display=swap" rel="stylesheet">
+  <title>Studio Việt Sub & Xuất Video</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Montserrat:wght@600;800&family=Roboto:wght@500;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; font-family: 'Be Vietnam Pro', sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 14px; }
-    .card { background: #1e293b; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
-    h2 { margin: 0 0 10px; font-size: 18px; }
+    body { margin: 0; background: #0b1120; color: #f8fafc; padding: 12px; }
+    .card { background: #1e293b; border-radius: 14px; padding: 14px; margin-bottom: 14px; border: 1px solid #334155; }
+    h2 { margin: 0 0 10px; font-size: 17px; color: #38bdf8; }
     label { display: block; font-size: 13px; color: #cbd5e1; margin: 10px 0 4px; }
-    textarea, select, input[type="range"] { width: 100%; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; padding: 8px; }
+    textarea, select, input[type="range"], input[type="file"] {
+      width: 100%; border-radius: 10px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; padding: 8px; font-size: 14px;
+    }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    button { width: 100%; padding: 11px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; margin-top: 8px; }
-    .btn-primary { background: #22c55e; color: #052e16; }
-    .btn-secondary { background: #38bdf8; color: #082f49; }
-    .stage {
-      position: relative; width: 100%; aspect-ratio: 9 / 16; max-height: 440px;
-      margin: 0 auto; background: #020617; border-radius: 14px; overflow: hidden; border: 1px solid #334155;
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 10px;
+      font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 8px;
     }
-    #logoPreview {
-      position: absolute; top: 14px; right: 14px; max-width: 72px; max-height: 72px; object-fit: contain; display: none;
+    .btn-blue { background: #38bdf8; color: #082f49; }
+    .btn-green { background: #22c55e; color: #052e16; }
+    .btn-amber { background: #facc15; color: #1e1b4b; }
+    .btn-copy { background: #334155; color: #f8fafc; padding: 8px; font-size: 13px; }
+    canvas {
+      width: 100%; max-height: 460px; background: #020617;
+      border-radius: 12px; border: 1px solid #475569; display: block; margin: 0 auto;
     }
-    #maskBar {
-      position: absolute; left: 0; width: 100%; background: rgba(0, 0, 0, 0.88);
-    }
-    #subText {
-      position: absolute; left: 8%; width: 84%; bottom: 10%; text-align: center;
-      font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,0.95);
+    .status { font-size: 13px; color: #fde047; margin-top: 8px; min-height: 18px; }
+    #downloadArea { margin-top: 10px; }
+    .dl-link {
+      display: block; text-align: center; background: #10b981; color: #022c22;
+      font-weight: 800; padding: 12px; border-radius: 10px; text-decoration: none;
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>🎬 Xem Trước Phụ Đề & Logo</h2>
-    <div class="stage" id="stage">
-      <img id="logoPreview" alt="Logo" />
-      <div id="maskBar" style="bottom: 8%; height: 10%;"></div>
-      <div id="subText" style="color: #facc15; font-size: 18px;">Xin chào, đây là bản dịch tiếng Việt!</div>
+    <h2>🎬 Khung Xem Trước & Xuất Video</h2>
+    <canvas id="canvas" width="540" height="960"></canvas>
+    <video id="srcVideo" playsinline crossorigin="anonymous" style="display:none;"></video>
+    <div class="row">
+      <button class="btn-blue" onclick="xemThuVideo()">▶️ Xem Thử</button>
+      <button class="btn-amber" id="btnExport" onclick="xuatVaTaiVideo()">⬇️ Xuất & Tải Video</button>
     </div>
+    <div class="status" id="statusText">Sẵn sàng: hãy tải video Trung Quốc lên để bắt đầu.</div>
+    <div id="downloadArea"></div>
   </div>
 
   <div class="card">
-    <h2>⚙️ Tùy Chỉnh Giao Diện & Văn Bản</h2>
-    <label>Văn bản tiếng Trung cần dịch</label>
-    <textarea id="zhInput" rows="3" placeholder="Dán câu tiếng Trung vào đây...">你好，欢迎来到我的频道！</textarea>
-    <button class="btn-secondary" onclick="dichTiengViet()">🌐 Dịch sang Tiếng Việt</button>
+    <h2>1. Tải Video, Phụ Đề & Logo</h2>
+    <label>Chọn file video tiếng Trung từ điện thoại</label>
+    <input type="file" id="videoInput" accept="video/*" onchange="taiVideo(event)" />
 
-    <label>Nội dung Tiếng Việt hiển thị</label>
-    <textarea id="viInput" rows="3">Xin chào, chào mừng bạn đến với kênh của mình!</textarea>
-    <button class="btn-primary" onclick="capNhatVaDoc()">🔊 Cập Nhật & Đọc Giọng Nói</button>
+    <label>Chọn ảnh Logo (nên dùng PNG nền trong suốt)</label>
+    <input type="file" id="logoInput" accept="image/*" onchange="taiLogo(event)" />
 
+    <label>Vị trí Logo</label>
+    <select id="logoPos" onchange="veMotKhungHinh()">
+      <option value="top-right">Góc trên bên phải</option>
+      <option value="top-left">Góc trên bên trái</option>
+      <option value="bottom-right">Góc dưới bên phải</option>
+      <option value="bottom-left">Góc dưới bên trái</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h2>2. Dịch Phụ Đề Tiếng Trung → Tiếng Việt</h2>
+    <label>Dán lời thoại / phụ đề tiếng Trung</label>
+    <textarea id="zhInput" rows="3">今天我给大家分享一个超级实用的技巧，学会后效率翻倍！</textarea>
+    <button class="btn-blue" onclick="dichTiengViet()">🌐 Dịch Sang Tiếng Việt</button>
+
+    <label>Phụ đề Tiếng Việt hiển thị trên video</label>
+    <textarea id="viInput" rows="3" oninput="veMotKhungHinh()">Hôm nay mình chia sẻ cho mọi người một mẹo cực kỳ hữu ích, làm xong hiệu suất tăng gấp đôi!</textarea>
+    <button class="btn-copy" onclick="saoChepVanBan()">📋 Sao Chép Văn Bản Tiếng Việt</button>
+  </div>
+
+  <div class="card">
+    <h2>3. Che Sub Gốc, Đổi Font, Màu Chữ & Giọng Đọc</h2>
     <div class="row">
       <div>
         <label>Phông chữ</label>
-        <select id="fontSelect" onchange="capNhatStyle()">
-          <option value="'Be Vietnam Pro', sans-serif">Be Vietnam Pro</option>
-          <option value="'Roboto', sans-serif">Roboto</option>
-          <option value="'Montserrat', sans-serif">Montserrat</option>
+        <select id="fontSelect" onchange="veMotKhungHinh()">
+          <option value="Be Vietnam Pro">Be Vietnam Pro</option>
+          <option value="Roboto">Roboto</option>
+          <option value="Montserrat">Montserrat</option>
         </select>
       </div>
       <div>
         <label>Màu chữ</label>
-        <input type="color" id="colorInput" value="#facc15" onchange="capNhatStyle()" style="width:100%; height:38px;" />
+        <input type="color" id="colorInput" value="#facc15" onchange="veMotKhungHinh()" style="height:40px;" />
       </div>
     </div>
 
-    <label>Cỡ chữ (<span id="sizeVal">18</span>px)</label>
-    <input type="range" id="sizeInput" min="14" max="34" value="18" oninput="capNhatStyle()" />
+    <label>Cỡ chữ (<span id="sizeVal">34</span>px)</label>
+    <input type="range" id="sizeInput" min="20" max="56" value="34" oninput="veMotKhungHinh()" />
 
-    <label>Độ cao vùng che phụ đề cũ (<span id="maskVal">10</span>%)</label>
-    <input type="range" id="maskInput" min="0" max="25" value="10" oninput="capNhatStyle()" />
+    <label>Độ dày thanh che phụ đề gốc (<span id="maskVal">110</span>px)</label>
+    <input type="range" id="maskInput" min="0" max="220" value="110" oninput="veMotKhungHinh()" />
 
-    <label>Tải ảnh Logo từ điện thoại</label>
-    <input type="file" id="logoInput" accept="image/*" onchange="taiLogo(event)" />
+    <label>Vị trí thanh che từ trên xuống (<span id="maskPosVal">78</span>%)</label>
+    <input type="range" id="maskPosInput" min="50" max="92" value="78" oninput="veMotKhungHinh()" />
+
+    <label>
+      <input type="checkbox" id="docGiongCheckbox" /> Đọc giọng tiếng Việt khi xem thử / xuất video
+    </label>
   </div>
 
   <script>
-    function capNhatStyle() {
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const video = document.getElementById("srcVideo");
+    let logoImg = null;
+    let animId = null;
+
+    function setStatus(msg) {
+      document.getElementById("statusText").textContent = msg;
+    }
+
+    function taiVideo(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      video.src = url;
+      video.onloadedmetadata = () => {
+        // Điều chỉnh kích thước canvas theo tỷ lệ video (giới hạn chiều rộng tối đa 720 để mượt trên điện thoại)
+        const maxW = 720;
+        const scale = Math.min(1, maxW / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * scale) || 540;
+        canvas.height = Math.round(video.videoHeight * scale) || 960;
+        veMotKhungHinh();
+        setStatus("Đã tải video thành công! Bạn có thể chỉnh sub, logo hoặc bấm Xuất & Tải Video.");
+      };
+    }
+
+    function taiLogo(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          logoImg = img;
+          veMotKhungHinh();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function catDongVanBan(ctx, text, maxWidth) {
+      const words = text.split(/\s+/);
+      const lines = [];
+      let current = "";
+      for (const w of words) {
+        const test = current ? current + " " + w : w;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = w;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    function veMotKhungHinh() {
       const font = document.getElementById("fontSelect").value;
       const color = document.getElementById("colorInput").value;
-      const size = document.getElementById("sizeInput").value;
-      const maskH = document.getElementById("maskInput").value;
-      const viText = document.getElementById("viInput").value;
+      const size = Number(document.getElementById("sizeInput").value);
+      const maskH = Number(document.getElementById("maskInput").value);
+      const maskPosPct = Number(document.getElementById("maskPosInput").value);
+      const viText = document.getElementById("viInput").value.trim();
+      const logoPos = document.getElementById("logoPos").value;
 
       document.getElementById("sizeVal").textContent = size;
       document.getElementById("maskVal").textContent = maskH;
+      document.getElementById("maskPosVal").textContent = maskPosPct;
 
-      const subEl = document.getElementById("subText");
-      subEl.style.fontFamily = font;
-      subEl.style.color = color;
-      subEl.style.fontSize = size + "px";
-      subEl.textContent = viText;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const maskEl = document.getElementById("maskBar");
-      maskEl.style.height = maskH + "%";
-      maskEl.style.display = Number(maskH) > 0 ? "block" : "none";
-    }
+      // 1. Vẽ video nếu có
+      if (video.readyState >= 2) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      }
 
-    async function dichTiengViet() {
-      const text = document.getElementById("zhInput").value.trim();
-      if (!text) return;
-      try {
-        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=vi&dt=t&q=${encodeURIComponent(text)}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        const translated = data[0].map(item => item[0]).join("");
-        document.getElementById("viInput").value = translated;
-        capNhatStyle();
-      } catch (e) {
-        alert("Không dịch tự động được lúc này, bạn hãy dán bản dịch vào ô Tiếng Việt nhé.");
+      // 2. Vẽ thanh che phụ đề gốc
+      const maskY = Math.round((canvas.height * maskPosPct) / 100);
+      if (maskH > 0) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.9)";
+        ctx.fillRect(0, maskY, canvas.width, maskH);
+      }
+
+      // 3. Vẽ phụ đề tiếng Việt
+      if (viText) {
+        ctx.font = `700 ${size}px "${font}", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const lines = catDongVanBan(ctx, viText, canvas.width * 0.88);
+        const lineHeight = size * 1.25;
+        const startY = maskY + (maskH > 0 ? maskH / 2 : 0) - ((lines.length - 1) * lineHeight) / 2;
+
+        lines.forEach((line, idx) => {
+          const y = startY + idx * lineHeight;
+          ctx.lineWidth = Math.max(3, Math.round(size / 8));
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.95)";
+          ctx.strokeText(line, canvas.width / 2, y);
+          ctx.fillStyle = color;
+          ctx.fillText(line, canvas.width / 2, y);
+        });
+      }
+
+      // 4. Vẽ Logo
+      if (logoImg) {
+        const logoW = Math.round(canvas.width * 0.18);
+        const logoH = Math.round((logoImg.height / logoImg.width) * logoW) || logoW;
+        const pad = 20;
+        let x = canvas.width - logoW - pad;
+        let y = pad;
+
+        if (logoPos === "top-left") { x = pad; y = pad; }
+        else if (logoPos === "bottom-right") { x = canvas.width - logoW - pad; y = canvas.height - logoH - pad; }
+        else if (logoPos === "bottom-left") { x = pad; y = canvas.height - logoH - pad; }
+
+        ctx.drawImage(logoImg, x, y, logoW, logoH);
       }
     }
 
-    function capNhatVaDoc() {
-      capNhatStyle();
+    function docVanBan() {
+      const chk = document.getElementById("docGiongCheckbox").checked;
       const text = document.getElementById("viInput").value.trim();
-      if (!text || !("speechSynthesis" in window)) return;
+      if (!chk || !text || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "vi-VN";
       window.speechSynthesis.speak(utter);
     }
 
-    function taiLogo(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = document.getElementById("logoPreview");
-        img.src = e.target.result;
-        img.style.display = "block";
-      };
-      reader.readAsDataURL(file);
+    async function dichTiengViet() {
+      const zh = document.getElementById("zhInput").value.trim();
+      if (!zh) return;
+      setStatus("Đang dịch tiếng Trung sang tiếng Việt...");
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=vi&dt=t&q=${encodeURIComponent(zh)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const translated = data[0].map(item => item[0]).join("");
+        document.getElementById("viInput").value = translated;
+        veMotKhungHinh();
+        setStatus("Đã dịch xong!");
+      } catch (err) {
+        setStatus("Lỗi mạng khi dịch tự động, bạn có thể nhập/dán tiếng Việt trực tiếp.");
+      }
     }
-  </script>
-</body>
-</html>
-  
+
+    function saoChepVanBan() {
+      const vi = document.getElementById("viInput");
+      vi.select();
+      navigator.clipboard?.writeText(vi.value);
+      setStatus("Đã sao chép nội dung tiếng Việt!");
+    }
+
+    function vongLapVe() {
+      veMotKhungHinh();
+      if (!video.paused && !video.ended) {
+        animId = requestAnimationFrame(vongLapVe);
+      }
+    }
+
+    function xemThuVideo() {
+      if (!video.src) {
+        setStatus("Vui lòng chọn video trước khi xem thử.");
+        return;
+      }
+      cancelAnimationFrame(animId);
+      video.currentTime = 0;
+      video.muted = false;
+      video.play();
+      docVanBan();
+      setStatus("Đang phát xem thử...");
+      vongLapVe();
+    }
+
+    function xuatVaTaiVideo() {
+      if (!video.src) {
+        setStatus("Vui lòng tải
